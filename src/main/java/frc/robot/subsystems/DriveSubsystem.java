@@ -37,16 +37,19 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 import com.studica.frc.AHRS;
 import com.studica.frc.AHRS.NavXComType;
 
+import edu.wpi.first.math.VecBuilder;
+import edu.wpi.first.math.estimator.DifferentialDrivePoseEstimator;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.math.kinematics.DifferentialDriveKinematics;
-import edu.wpi.first.math.kinematics.DifferentialDriveOdometry;
 import edu.wpi.first.math.kinematics.DifferentialDriveWheelSpeeds;
 import edu.wpi.first.wpilibj.smartdashboard.Field2d;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 
 import frc.robot.Constants.DriveConstants;
+import frc.robot.Constants.Limelight;
+import frc.robot.LimelightHelpers;
 
 
 import java.util.function.DoubleSupplier;
@@ -89,7 +92,7 @@ public class DriveSubsystem extends SubsystemBase {
 
     private final DifferentialDriveKinematics m_kinematics =
     new DifferentialDriveKinematics(DriveConstants.kTrackWidthMeters);
-    private final DifferentialDriveOdometry m_odometry; 
+    private final DifferentialDrivePoseEstimator m_poseEstimator;
     private final Field2d m_field = new Field2d();
 
     public DriveSubsystem() {
@@ -104,7 +107,8 @@ public class DriveSubsystem extends SubsystemBase {
         resetEncoders();
 
         m_gyro.zeroYaw();
-        m_odometry = new DifferentialDriveOdometry(getHeading(), 0.0, 0.0, new Pose2d());
+        m_poseEstimator = new DifferentialDrivePoseEstimator(
+            m_kinematics, getHeading(), 0.0, 0.0, new Pose2d());
         SmartDashboard.putData("Field", m_field);
     }
 
@@ -327,17 +331,15 @@ public class DriveSubsystem extends SubsystemBase {
     }
 
     public Pose2d getPose() {
-        return m_odometry.getPoseMeters();
+        return m_poseEstimator.getEstimatedPosition();
     }
 
-    /** Reset odometry to a pose. Does NOT zero the encoders; the odometry handles the offset. */
+    /** Reset the gyro and pose estimator together without resetting the encoders. */
     public void resetPose(Pose2d pose) {
-        m_odometry.resetPosition(getHeading(), getLeftPositionMeters(), getRightPositionMeters(), pose);
-    }
-
-    public void zeroHeading() {
         m_gyro.zeroYaw();
-        resetPose(new Pose2d(getPose().getTranslation(), new Rotation2d()));
+        m_gyro.setAngleAdjustment(-pose.getRotation().getDegrees());
+        m_poseEstimator.resetPosition(
+            getHeading(), getLeftPositionMeters(), getRightPositionMeters(), pose);
     }
 
     public ChassisSpeeds getChassisSpeeds() {
@@ -354,7 +356,34 @@ public class DriveSubsystem extends SubsystemBase {
 
     @Override
     public void periodic() {
-        m_odometry.update(getHeading(), getLeftPositionMeters(), getRightPositionMeters());
+        m_poseEstimator.update(getHeading(), getLeftPositionMeters(), getRightPositionMeters());
+        updateVision();
         m_field.setRobotPose(getPose());
+    }
+
+    private void updateVision() {
+        double yawRateDegPerSec = -m_gyro.getRate();
+        boolean spinningTooFast =
+            Math.abs(yawRateDegPerSec) > Limelight.kMaxYawRateDegPerSec;
+
+        for (String name : Limelight.kNames) {
+            LimelightHelpers.SetRobotOrientation(
+                name, getHeading().getDegrees(), yawRateDegPerSec, 0, 0, 0, 0);
+
+            LimelightHelpers.PoseEstimate estimate =
+                LimelightHelpers.getBotPoseEstimate_wpiBlue_MegaTag2(name);
+
+            if (estimate == null || estimate.tagCount == 0 || spinningTooFast) {
+                continue;
+            }
+
+            double xyStdDev = Limelight.kVisionBaseStdDevMeters
+                * (1.0 + estimate.avgTagDist * estimate.avgTagDist / estimate.tagCount);
+
+            m_poseEstimator.addVisionMeasurement(
+                estimate.pose,
+                estimate.timestampSeconds,
+                VecBuilder.fill(xyStdDev, xyStdDev, 9999999));
+        }
     }
 }

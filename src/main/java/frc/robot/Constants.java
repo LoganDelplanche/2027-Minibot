@@ -23,6 +23,12 @@ public final class Constants {
     public static final int kDriverControllerPort = 0;
   }
 
+  public static class Limelight {
+    public static final String[] kNames = {"limelight-front"};
+    public static final double kVisionBaseStdDevMeters = 0.5;
+    public static final double kMaxYawRateDegPerSec = 720.0;
+  }
+
   public static class DriveConstants {
     public static final int kLeftMotorId = 1;   
     public static final int kRightMotorId = 2;
