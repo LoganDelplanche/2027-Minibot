@@ -23,6 +23,72 @@ public final class Constants {
     public static final int kDriverControllerPort = 0;
   }
 
+  public static final class PivotConstants {
+    public static final int kMotorId = 10; // TODO: confirm CAN ID
+    public static final boolean kInverted = false;
+
+    public static final double kGearRatio = 120.0;
+
+    public static final double kStartAngleDeg = 0.0; // Must match the physical boot/stowed angle
+    public static final double kMinAngleDeg = 0.0;
+    public static final double kMaxAngleDeg = 110.0; // TODO: measure and set conservatively
+
+    public static final double kMaxVelocityDegPerSec = 90.0;
+    public static final double kMaxAccelDegPerSecSq = 180.0;
+
+    // Initial gains only; tune on the assembled mechanism.
+    public static final double kP = 60.0;
+    public static final double kI = 0.0;
+    public static final double kD = 2.0;
+    public static final double kS = 0.15;
+    public static final double kV = 12.0 / (6000.0 / 60.0 / kGearRatio);
+    public static final double kA = 0.0;
+
+    public static final double kGBaseVolts = 0.5;
+    public static final double kGPerMeterVolts = 1.0;
+
+    public static final double kStatorCurrentLimitAmps = 80.0;
+    public static final double kSupplyCurrentLimitAmps = 40.0;
+
+    public static final double kToleranceDeg = 2.0;
+    public static final double kSettledVelocityDegPerSec = 5.0;
+    public static final double kManualMaxVolts = 3.0;
+  }
+
+  public static final class ElevatorConstants {
+    public static final int kMotorId = 11; // TODO: confirm CAN ID
+    public static final boolean kInverted = false;
+
+    public static final double kGearRatio = 12.498;
+    public static final int kPulleyTeeth = 40;
+    public static final double kBeltPitchMeters = 0.003;
+    public static final double kPulleyCircumferenceMeters = kPulleyTeeth * kBeltPitchMeters;
+    public static final double kStageMultiplier = 1.0; // Set for the actual elevator stage layout
+    public static final double kMetersPerMotorRev =
+        kPulleyCircumferenceMeters * kStageMultiplier / kGearRatio;
+
+    public static final double kMinHeightMeters = 0.0;
+    public static final double kMaxHeightMeters = 0.60; // TODO: measure and set conservatively
+
+    public static final double kMaxVelocityMetersPerSec = 1.0;
+    public static final double kMaxAccelMetersPerSecSq = 2.0;
+
+    public static final double kP = 30.0;
+    public static final double kI = 0.0;
+    public static final double kD = 0.5;
+    public static final double kS = 0.10;
+    public static final double kG = 0.40;
+    public static final double kV = 12.0 / (11000.0 / 60.0 * kMetersPerMotorRev);
+    public static final double kA = 0.0;
+
+    public static final int kCurrentLimitAmps = 20;
+    public static final double kToleranceMeters = 0.01;
+    public static final double kManualMaxVolts = 4.0;
+
+    public static final double kHomingVolts = -1.0;
+    public static final double kHomingStallCurrentAmps = 5.0;
+  }
+
   public static class Limelight {
     public static final String[] kNames = {"limelight-front"};
     public static final double kVisionBaseStdDevMeters = 0.5;

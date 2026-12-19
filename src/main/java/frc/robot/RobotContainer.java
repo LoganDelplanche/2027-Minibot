@@ -10,11 +10,13 @@ import edu.wpi.first.wpilibj.smartdashboard.SendableChooser;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
 import frc.robot.Constants.OperatorConstants;
+import frc.robot.subsystems.ArmSubsystem;
 import frc.robot.subsystems.DriveSubsystem;
 import frc.robot.subsystems.DriveSubsystem.SysIdSide;
 
 public class RobotContainer {
   private final DriveSubsystem m_drive = new DriveSubsystem();
+  private final ArmSubsystem m_arm = new ArmSubsystem();
 
   private final CommandXboxController m_driver =
       new CommandXboxController(OperatorConstants.kDriverControllerPort);
@@ -24,6 +26,13 @@ public class RobotContainer {
   public RobotContainer() {
     m_drive.setDefaultCommand(
         m_drive.arcadeDriveClosedLoopCommand(() -> -m_driver.getLeftY(), () -> -m_driver.getRightX()));
+
+    m_driver.a().onTrue(m_arm.goToCommand(0.0, 0.0));
+    m_driver.y().onTrue(m_arm.goToRetractFirstCommand(80.0, 0.55));
+    m_driver.start().onTrue(m_arm.homeElevatorCommand());
+    m_driver.leftBumper().whileTrue(
+        m_arm.manualControlCommand(
+            () -> -m_driver.getLeftY(), () -> -m_driver.getRightY()));
 
     // m_driver.a().whileTrue(m_drive.tankDriveOpenLoopCommand(
     //     () -> -m_driver.getLeftY(), () -> -m_driver.getRightY()));
